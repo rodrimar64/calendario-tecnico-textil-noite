@@ -1,0 +1,550 @@
+<!doctype html>
+<html lang="pt-BR" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  
+  <title>Cronograma Curso Técnico Têxtil Noite</title>
+  
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Outfit', sans-serif; background: #f8fafc; }
+    .calendar-day { min-height: 5rem; transition: all 0.2s; position: relative; } 
+    .calendar-day:hover { transform: scale(1.05); z-index: 10; box-shadow: 0 4px 12px rgba(0,0,0,0.1); border-color: #6366f1; }
+    .modal-backdrop { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 100; display: none; align-items: center; justify-content: center; }
+    .modal-backdrop.active { display: flex; }
+    .modal-content { background: white; width: 90%; max-width: 400px; border-radius: 16px; padding: 24px; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1); }
+    .has-note-indicator { position: absolute; top: 4px; right: 4px; font-size: 10px; }
+  </style>
+ </head>
+ <body class="h-full">
+  <div id="app" class="h-full w-full overflow-auto">
+   
+   <header class="sticky top-0 z-40 bg-white border-b border-slate-200 shadow-sm p-4">
+     <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-4">
+      <div class="flex items-center gap-3 w-full sm:w-auto">
+       <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center font-bold shadow-lg shadow-indigo-200">📅</div>
+       <div>
+        <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-xl font-bold text-slate-800">Cronograma Curso Técnico Têxtil Noite</h1>
+            <div class="flex items-center gap-2">
+                <select id="classSelect" onchange="changeClass()" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold rounded-lg px-3 py-1 border border-indigo-200 outline-none cursor-pointer transition-colors text-lg">
+                    <option value="1TN">1TN - 1º Módulo</option>
+                    <option value="2TN">2TN - 2º Módulo</option>
+                    <option value="3TN">3TN - 3º Módulo</option>
+                    <option value="4TN">4TN - 4º Módulo</option>
+                </select>
+                <span class="text-xl font-bold text-slate-800">2026</span>
+            </div>
+        </div>
+        <div class="flex items-center gap-2 mt-1">
+            <span class="relative flex h-2 w-2">
+              <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+            </span>
+            <p class="text-xs text-emerald-600 font-medium" id="scheduleSubtitle">Seg: COE • Ter-Sex: Técnicas + FFMPT</p>
+        </div>
+       </div>
+      </div>
+      <button onclick="toggleView()" id="toggleViewBtn" class="w-full sm:w-auto px-4 py-2 rounded-lg text-sm bg-indigo-50 text-indigo-700 font-bold hover:bg-indigo-100 transition-colors border border-indigo-100">📅 Ver Calendário</button>
+     </div>
+   </header>
+
+   <main class="max-w-7xl mx-auto p-4">
+    <div id="mainContent">
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+            <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                <div class="text-slate-400 text-xs font-bold uppercase">Progresso</div>
+                <div class="text-2xl font-bold text-slate-800" id="statProgress">0%</div>
+                <div class="w-full bg-slate-100 h-2 rounded-full mt-2"><div id="progBar" class="bg-indigo-600 h-2 rounded-full" style="width:0%"></div></div>
+            </div>
+            <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                <div class="text-slate-400 text-xs font-bold uppercase">Horas Feitas</div>
+                <div class="text-2xl font-bold text-emerald-600" id="statHours">0h</div>
+            </div>
+            <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-center">
+                <div class="text-slate-400 text-xs font-bold uppercase">Hoje é dia</div>
+                <div class="font-bold text-slate-800" id="todayDate">--/--</div>
+            </div>
+             <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-center">
+                <div class="text-slate-400 text-xs font-bold uppercase">Anotações</div>
+                <div class="font-bold text-indigo-600" id="statNotes">0</div>
+            </div>
+        </div>
+
+        <div id="timelineView" class="space-y-4"></div>
+        
+        <div id="calendarView" class="hidden bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
+            <div class="flex justify-between mb-6 items-center">
+                <button id="prevMonth" class="p-2 hover:bg-slate-100 rounded-lg font-bold text-slate-500 transition-colors">&lt; Anterior</button>
+                <h3 id="calMonth" class="font-bold text-xl capitalize text-slate-800">Mês</h3>
+                <button id="nextMonth" class="p-2 hover:bg-slate-100 rounded-lg font-bold text-slate-500 transition-colors">Próximo &gt;</button>
+            </div>
+            <div class="grid grid-cols-7 gap-1 text-center text-xs font-bold text-slate-400 mb-2 uppercase tracking-wide">
+                <div>Dom</div><div>Seg</div><div>Ter</div><div>Qua</div><div>Qui</div><div>Sex</div><div>Sáb</div>
+            </div>
+            <div id="calendarGrid" class="grid grid-cols-7 gap-2"></div>
+
+            <!-- NOVA LEGENDA DE DISCIPLINAS -->
+            <div class="mt-8 border-t border-slate-100 pt-6">
+                <h4 class="text-xs font-bold text-slate-400 uppercase mb-4 tracking-wider">Legenda das Disciplinas</h4>
+                <div id="subjectLegend" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+                    <!-- Preenchido via JavaScript -->
+                </div>
+            </div>
+        </div>
+    </div>
+   </main>
+
+   <div id="dayModal" class="modal-backdrop" onclick="if(event.target.id=='dayModal') closeModal()">
+       <div class="modal-content">
+           <div class="flex justify-between items-center mb-4">
+               <h3 id="modalDate" class="text-lg font-bold text-slate-800">Detalhes do Dia</h3>
+               <button onclick="closeModal()" class="text-slate-400 hover:text-slate-600">✕</button>
+           </div>
+           
+           <div id="modalBody" class="space-y-3 mb-4 max-h-[40vh] overflow-y-auto"></div>
+
+           <div class="border-t pt-4">
+               <label class="text-xs font-bold text-slate-500 uppercase mb-2 block">Minhas Anotações</label>
+               <textarea id="userNoteInput" class="w-full border border-slate-300 rounded-lg p-3 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none resize-none h-24" placeholder="Ex: Prova, Entrega de trabalho, Faltou..."></textarea>
+               <div class="flex gap-2 mt-3">
+                   <button onclick="saveNote()" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 rounded-lg font-bold text-sm transition-colors">Salvar Anotação</button>
+                   <button onclick="closeModal()" class="px-4 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg font-bold text-sm transition-colors">Fechar</button>
+               </div>
+           </div>
+       </div>
+   </div>
+
+  </div>
+
+  <script>
+    // --- Dados das Turmas ---
+    
+    // Currículo 1TN (1º Módulo)
+    const curriculum1TN = [
+      { name: "Comunicação Oral e Escrita", short: "COE", teacher: "A Definir", hours: 80, emoji: "🗣️", color: "#f59e0b", period: "Noite", hoursPerDay: 4 },
+      { name: "Fundamentos de Fiação", short: "FFIA", teacher: "Prof.Luis", hours: 60, emoji: "🔄", color: "#10b981", period: "Noite", hoursPerDay: 4 },
+      { name: "Fund. Físicos e Mat. (Fiação)", short: "FFMPT-FIA", teacher: "Prof.Alexandre/Luis", hours: 20, emoji: "📐", color: "#059669", period: "Noite", hoursPerDay: 4 },
+      { name: "Fundamentos de Tecelagem", short: "FTEC", teacher: "Prof.Mario/Sheila", hours: 60, emoji: "🪡", color: "#3b82f6", period: "Noite", hoursPerDay: 4 },
+      { name: "Fund. Físicos e Mat. (Tecelagem)", short: "FFMPT-TEC", teacher: "Prof.Mario", hours: 20, emoji: "📐", color: "#2563eb", period: "Noite", hoursPerDay: 4 },
+      { name: "Fundamentos de Malharia", short: "FMAL", teacher: "Prof.Solon/A Definir", hours: 60, emoji: "🧶", color: "#ec4899", period: "Noite", hoursPerDay: 4 },
+      { name: "Fund. Físicos e Mat. (Malharia)", short: "FFMPT-MAL", teacher: "Prof.Solon", hours: 20, emoji: "📐", color: "#db2777", period: "Noite", hoursPerDay: 4 },
+      { name: "Fundamentos de Beneficiamento", short: "FBET", teacher: "Prof.Helenice/Marcos", hours: 60, emoji: "✨", color: "#06b6d4", period: "Noite", hoursPerDay: 4 },
+      { name: "Fund. Físicos e Mat. (Beneficiamento)", short: "FFMPT-BET", teacher: "Prof.Helenice", hours: 20, emoji: "📐", color: "#0891b2", period: "Noite", hoursPerDay: 4 }
+    ];
+
+    // Currículo 2TN (2º Módulo)
+    const curriculum2TN = [
+      { name: "Ensaios Têxteis", short: "ETX", teacher: "Prof.Alexandre/Luis", hours: 80, emoji: "🔬", color: "#6366f1", period: "Noite", hoursPerDay: 4 },
+      { name: "Fiação 1", short: "FIA 1", teacher: "Prof.Alexandre/Luis", hours: 80, emoji: "🔄", color: "#10b981", period: "Noite", hoursPerDay: 4 },
+      { name: "Tecelagem 1", short: "TEC 1", teacher: "Prof.Mario/Sheila", hours: 80, emoji: "🪡", color: "#3b82f6", period: "Noite", hoursPerDay: 4 },
+      { name: "Malharia 1", short: "MAL 1", teacher: "Prof.Solon/A Definir", hours: 80, emoji: "🧶", color: "#ec4899", period: "Noite", hoursPerDay: 4 },
+      { name: "Beneficiamento 1", short: "BET 1", teacher: "Prof.Helenice/Marcos", hours: 80, emoji: "✨", color: "#06b6d4", period: "Noite", hoursPerDay: 4 }
+    ];
+
+    // Currículo 3TN (3º Módulo)
+    const curriculum3TN = [
+      { name: "Malharia 2", short: "MAL 2", teacher: "Prof. Solon", hours: 80, emoji: "🧶", color: "#ec4899", period: "Noite", hoursPerDay: 4 },
+      { name: "Beneficiamento 2", short: "BET 2", teacher: "Prof. Marcos", hours: 80, emoji: "✨", color: "#06b6d4", period: "Noite", hoursPerDay: 4 },
+      { name: "Tecelagem 2", short: "TEC 2", teacher: "Profª. Sheila", hours: 80, emoji: "🪡", color: "#3b82f6", period: "Noite", hoursPerDay: 4 },
+      { name: "Fiação 2", short: "FIA 2", teacher: "Prof. Luis", hours: 80, emoji: "🔄", color: "#10b981", period: "Noite", hoursPerDay: 4 },
+      
+      // TERÇAS (RODÍZIO PCP)
+      { name: "PCP - Fiação 2", short: "FIA 2 - PCP", teacher: "Prof. Luis", hours: 20, emoji: "📊", color: "#059669", period: "Noite", hoursPerDay: 4 },
+      { name: "PCP - Tecelagem 2", short: "TEC 2 - PCP", teacher: "Prof. Luis", hours: 20, emoji: "📊", color: "#2563eb", period: "Noite", hoursPerDay: 4 },
+      { name: "PCP - Malharia 2", short: "MAL 2 - PCP", teacher: "Prof. Luis", hours: 20, emoji: "📊", color: "#db2777", period: "Noite", hoursPerDay: 4 },
+      { name: "PCP - Beneficiamento 2", short: "BET 2 - PCP", teacher: "Prof. Luis", hours: 20, emoji: "📊", color: "#0891b2", period: "Noite", hoursPerDay: 4 }
+    ];
+
+    // Currículo 4TN (4º Módulo)
+    const curriculum4TN = [
+      { name: "Gestão de Processos Têxteis", short: "GEPT", teacher: "Profª. Sheila", hours: 80, emoji: "📈", color: "#8b5cf6", period: "Noite", hoursPerDay: 4 },
+      { name: "Fiação 3", short: "FIA 3", teacher: "Prof. Alexandre", hours: 80, emoji: "🔄", color: "#10b981", period: "Noite", hoursPerDay: 4 },
+      { name: "Tecelagem 3", short: "TEC 3", teacher: "Prof. Saldanha", hours: 80, emoji: "🪡", color: "#3b82f6", period: "Noite", hoursPerDay: 4 },
+      { name: "Malharia 3", short: "MAL 3", teacher: "Prof. Solon", hours: 80, emoji: "🧶", color: "#ec4899", period: "Noite", hoursPerDay: 4 },
+      { name: "Beneficiamento 3", short: "BET 3", teacher: "Profª. Helenice", hours: 80, emoji: "✨", color: "#06b6d4", period: "Noite", hoursPerDay: 4 }
+    ];
+    
+    // Feriados
+    const holidays = ['2026-01-01', '2026-02-16', '2026-02-17', '2026-02-18', '2026-04-03', '2026-04-20', '2026-04-21', '2026-05-01', '2026-06-04', '2026-09-07', '2026-10-12', '2026-11-02', '2026-11-15', '2026-12-25'];
+    
+    // Datas Específicas 1TN
+    const dates1TN = {
+        FFMPT_TEC: ['2026-01-27', '2026-02-03', '2026-02-10', '2026-02-24', '2026-03-03'],
+        FFMPT_BET: ['2026-03-13', '2026-03-20', '2026-03-27', '2026-04-10', '2026-04-17'],
+        FFMPT_MAL: ['2026-04-16', '2026-04-23', '2026-04-30', '2026-05-07', '2026-05-14'],
+        FFMPT_FIA: ['2026-05-20', '2026-05-27', '2026-06-03', '2026-06-10', '2026-06-17']
+    };
+
+    // Datas Específicas 3TN (Terças de PCP)
+    const dates3TN = {
+        PCP_FIA: ['2026-01-27', '2026-02-03', '2026-02-10', '2026-02-24', '2026-03-03'],
+        PCP_TEC: ['2026-03-10', '2026-03-17', '2026-03-24', '2026-03-31', '2026-04-07'],
+        PCP_MAL: ['2026-04-14', '2026-04-28', '2026-05-05', '2026-05-12', '2026-05-19'],
+        PCP_BET: ['2026-05-26', '2026-06-02', '2026-06-09', '2026-06-16', '2026-06-23']
+    };
+
+    // --- Estado da Aplicação ---
+    let schedule = [];
+    let currentMonth = new Date(2026, 0, 26); // Começa em Janeiro
+    let showCalendar = false;
+    let selectedDateIso = '';
+    let currentClass = '1TN'; // Padrão
+    
+    const STORAGE_PREFIX = 'opt_schedule_data_';
+    let userData = {};
+
+    function loadUserData() {
+        const key = STORAGE_PREFIX + currentClass;
+        userData = JSON.parse(localStorage.getItem(key)) || {};
+    }
+
+    function getCurriculum() {
+        if (currentClass === '2TN') return JSON.parse(JSON.stringify(curriculum2TN));
+        if (currentClass === '3TN') return JSON.parse(JSON.stringify(curriculum3TN));
+        if (currentClass === '4TN') return JSON.parse(JSON.stringify(curriculum4TN));
+        return JSON.parse(JSON.stringify(curriculum1TN));
+    }
+
+    function updateSubtitle() {
+        const p = document.getElementById('scheduleSubtitle');
+        if (currentClass === '1TN') {
+            p.textContent = "Seg: COE • Ter: TEC • Qua: FIA • Qui: MAL • Sex: BET (c/ FFMPT)";
+        } else if (currentClass === '2TN') {
+            p.textContent = "Seg: ETX • Ter: FIA1 • Qua: TEC1 • Qui: MAL1 • Sex: BET1";
+        } else if (currentClass === '3TN') {
+            p.textContent = "Seg: MAL2 • Ter: PCP • Qua: BET2 • Qui: TEC2 • Sex: FIA2";
+        } else if (currentClass === '4TN') {
+            p.textContent = "Seg: GEPT • Ter: FIA3 • Qua: TEC3 • Qui: MAL3 • Sex: BET3";
+        }
+    }
+
+    // --- Lógica de Cálculo do Cronograma ---
+    function calc() {
+        let d = new Date(2026, 0, 26);
+        const activeCurriculum = getCurriculum();
+        let q = activeCurriculum.map((c,i) => ({...c, idx:i, rem:c.hours, days:[]}));
+        let safe = 0;
+        
+        while(q.some(x=>x.rem>0) && safe++<3000) {
+            const iso = d.toISOString().split('T')[0];
+            const dayOfWeek = d.getDay(); // 0=Dom, 1=Seg, ...
+
+            if(!holidays.includes(iso)) {
+                
+                if (currentClass === '1TN') {
+                    // Lógica 1TN
+                    if (dates1TN.FFMPT_TEC.includes(iso)) tryAdd(q, "FFMPT-TEC", d);
+                    else if (dates1TN.FFMPT_BET.includes(iso)) tryAdd(q, "FFMPT-BET", d);
+                    else if (dates1TN.FFMPT_MAL.includes(iso)) tryAdd(q, "FFMPT-MAL", d);
+                    else if (dates1TN.FFMPT_FIA.includes(iso)) tryAdd(q, "FFMPT-FIA", d);
+                    else {
+                        if(dayOfWeek === 1) tryAdd(q, "COE", d);
+                        else if(dayOfWeek === 2) {
+                            let ftec = q.find(x => x.short === "FTEC");
+                            let ffmpt = q.find(x => x.short === "FFMPT-TEC");
+                            if (ftec && ftec.rem > 0) add(ftec, d);
+                            else if (ffmpt && ffmpt.rem > 0) add(ffmpt, d);
+                        }
+                        else if(dayOfWeek === 3) {
+                             let ffia = q.find(x => x.short === "FFIA");
+                             let ffmpt = q.find(x => x.short === "FFMPT-FIA");
+                             if (ffia && ffia.rem > 0) add(ffia, d);
+                             else if (ffmpt && ffmpt.rem > 0) add(ffmpt, d);
+                        }
+                        else if(dayOfWeek === 4) {
+                             let fmal = q.find(x => x.short === "FMAL");
+                             let ffmpt = q.find(x => x.short === "FFMPT-MAL");
+                             if (fmal && fmal.rem > 0) add(fmal, d);
+                             else if (ffmpt && ffmpt.rem > 0) add(ffmpt, d);
+                        }
+                        else if(dayOfWeek === 5) {
+                             let fbet = q.find(x => x.short === "FBET");
+                             let ffmpt = q.find(x => x.short === "FFMPT-BET");
+                             if (fbet && fbet.rem > 0) add(fbet, d);
+                             else if (ffmpt && ffmpt.rem > 0) add(ffmpt, d);
+                        }
+                    }
+                } 
+                else if (currentClass === '2TN') {
+                    // Lógica 2TN
+                    if (dayOfWeek === 1) tryAdd(q, "ETX", d);
+                    else if (dayOfWeek === 2) tryAdd(q, "FIA 1", d);
+                    else if (dayOfWeek === 3) tryAdd(q, "TEC 1", d);
+                    else if (dayOfWeek === 4) tryAdd(q, "MAL 1", d);
+                    else if (dayOfWeek === 5) tryAdd(q, "BET 1", d);
+                }
+                else if (currentClass === '3TN') {
+                    // Lógica 3TN
+                    if (dayOfWeek === 2) {
+                        if (dates3TN.PCP_FIA.includes(iso)) tryAdd(q, "FIA 2 - PCP", d);
+                        else if (dates3TN.PCP_TEC.includes(iso)) tryAdd(q, "TEC 2 - PCP", d);
+                        else if (dates3TN.PCP_MAL.includes(iso)) tryAdd(q, "MAL 2 - PCP", d);
+                        else if (dates3TN.PCP_BET.includes(iso)) tryAdd(q, "BET 2 - PCP", d);
+                    }
+                    else {
+                        if (dayOfWeek === 1) tryAdd(q, "MAL 2", d);
+                        else if (dayOfWeek === 3) tryAdd(q, "BET 2", d);
+                        else if (dayOfWeek === 4) tryAdd(q, "TEC 2", d);
+                        else if (dayOfWeek === 5) tryAdd(q, "FIA 2", d);
+                    }
+                }
+                else if (currentClass === '4TN') {
+                    // Lógica 4TN (Simples + TCC na Sexta)
+                    if (dayOfWeek === 1) tryAdd(q, "GEPT", d);
+                    else if (dayOfWeek === 2) tryAdd(q, "FIA 3", d);
+                    else if (dayOfWeek === 3) tryAdd(q, "TEC 3", d);
+                    else if (dayOfWeek === 4) tryAdd(q, "MAL 3", d);
+                    else if (dayOfWeek === 5) tryAdd(q, "BET 3", d);
+                }
+            }
+            d.setDate(d.getDate()+1);
+        }
+        function add(s, date) { 
+            s.days.push({date: new Date(date), iso: date.toISOString().split('T')[0]}); 
+            s.rem -= (s.hoursPerDay||4); 
+        }
+        function tryAdd(queue, shortName, date) {
+            let s = queue.find(x => x.short === shortName);
+            if(s && s.rem > 0) add(s, date);
+        }
+        return q;
+    }
+
+    function isCompleted(dateStr) {
+        const today = new Date().toISOString().split('T')[0];
+        return dateStr <= today; 
+    }
+
+    // --- Funções de Renderização ---
+    function updateUI() {
+        updateSubtitle();
+        schedule = calc();
+        const tl = document.getElementById('timelineView');
+        tl.innerHTML = '';
+        
+        const todayObj = new Date();
+        document.getElementById('todayDate').innerText = todayObj.toLocaleDateString('pt-BR');
+
+        let totalH = 0;
+        let totalTotalH = 0;
+        
+        schedule.forEach((s) => {
+            totalTotalH += s.hours;
+            const doneCount = s.days.filter(d => isCompleted(d.iso)).length;
+            const hDone = doneCount * (s.hoursPerDay||4);
+            totalH += hDone;
+            const pct = Math.min(100, Math.round(hDone/s.hours*100));
+            const totalAulas = s.days.length;
+
+            tl.innerHTML += `
+            <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow">
+                <div class="flex justify-between items-start mb-2">
+                    <div class="flex gap-3">
+                        <div class="text-2xl pt-1">${s.emoji}</div>
+                        <div>
+                            <div class="font-bold text-slate-800 leading-tight">${s.name}</div>
+                            <div class="text-xs font-bold text-slate-400 mt-0.5">${s.short}</div>
+                            <div class="text-xs font-medium text-slate-500 mt-1 bg-slate-100 inline-block px-2 py-0.5 rounded">👤 ${s.teacher}</div>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-xs text-slate-400 font-bold uppercase">Progresso</div>
+                        <div class="text-lg font-bold text-indigo-600">${pct}%</div>
+                    </div>
+                </div>
+                <div class="h-2 bg-slate-100 rounded-full overflow-hidden mt-3 mb-1">
+                    <div class="h-full transition-all duration-1000 ease-out" style="width:${pct}%; background:${s.color}"></div>
+                </div>
+                <div class="flex justify-between items-end text-xs text-slate-500 mt-2">
+                    <div>
+                        <div class="mb-0.5">${hDone}h / ${s.hours}h</div>
+                        <div class="font-bold text-slate-700 bg-slate-50 px-2 py-1 rounded inline-block">📚 ${totalAulas} Aulas</div>
+                    </div>
+                    <span class="font-bold text-indigo-600 bg-indigo-50 px-2 py-1 rounded">${s.period || 'Integral'}</span>
+                </div>
+            </div>`;
+        });
+        
+        document.getElementById('statHours').textContent = totalH + 'h';
+        const globalPct = totalTotalH > 0 ? Math.round(totalH/totalTotalH*100) : 0;
+        document.getElementById('statProgress').textContent = globalPct + '%';
+        document.getElementById('progBar').style.width = globalPct + '%';
+        document.getElementById('statNotes').textContent = Object.keys(userData).length;
+        
+        renderLegend();
+
+        if(showCalendar) renderCal();
+    }
+
+    function renderLegend() {
+        const container = document.getElementById('subjectLegend');
+        container.innerHTML = '';
+        
+        const activeCurriculum = getCurriculum();
+        activeCurriculum.forEach(s => {
+            container.innerHTML += `
+                <div class="flex items-center gap-2 bg-slate-50 p-2 rounded border border-slate-100">
+                    <div class="text-lg">${s.emoji}</div>
+                    <div class="w-3 h-3 rounded-full flex-shrink-0 shadow-sm" style="background:${s.color}"></div>
+                    <div class="flex flex-col min-w-0">
+                        <span class="font-bold text-slate-700 text-[11px] leading-tight truncate">${s.short}</span>
+                        <span class="text-[9px] text-slate-500 leading-tight truncate w-full" title="${s.name}">${s.name}</span>
+                    </div>
+                </div>
+            `;
+        });
+
+        container.innerHTML += `
+            <div class="flex items-center gap-2 bg-red-50 p-2 rounded border border-red-100">
+                <span class="text-lg">🏖️</span>
+                <span class="font-bold text-red-500 text-[10px]">Feriado</span>
+            </div>
+            <div class="flex items-center gap-2 bg-emerald-50 p-2 rounded border border-emerald-100">
+                <span class="text-lg">✅</span>
+                <span class="font-bold text-emerald-600 text-[10px]">Concluída</span>
+            </div>
+        `;
+    }
+
+    function renderCal() {
+        const grid = document.getElementById('calendarGrid');
+        grid.innerHTML = '';
+        const m = currentMonth.getMonth(), y = currentMonth.getFullYear();
+        document.getElementById('calMonth').textContent = new Date(y, m).toLocaleDateString('pt-BR', {month:'long', year:'numeric'});
+        
+        const f = new Date(y, m, 1), l = new Date(y, m+1, 0);
+        
+        for(let i=0; i<f.getDay(); i++) grid.innerHTML+='<div class="h-20 bg-slate-50/50 rounded-lg"></div>';
+        
+        for(let d=1; d<=l.getDate(); d++) {
+            const date = new Date(y, m, d);
+            const iso = date.toISOString().split('T')[0];
+            const isHol = holidays.includes(iso);
+            
+            let list = [];
+            if(!isHol) schedule.forEach(s => { 
+                const x = s.days.find(k => k.iso === iso); 
+                if(x) list.push({...s,...x}); 
+            });
+            
+            const isDayPast = isCompleted(iso);
+            let bgClass = isHol ? 'bg-red-50 border-red-100' : (isDayPast ? 'bg-white border-slate-200' : 'bg-white border-slate-200');
+            const hasNote = userData[iso] && userData[iso].note && userData[iso].note.trim() !== '';
+
+            const el = document.createElement('div');
+            el.className = `calendar-day p-1.5 border rounded-lg flex flex-col justify-start text-xs overflow-hidden cursor-pointer ${bgClass}`;
+            
+            let html = `<div class="flex justify-between items-start mb-1">
+                            <span class="font-bold ${isHol?'text-red-400':'text-slate-400'}">${d}</span>
+                            ${hasNote ? '<span class="text-[10px]" title="Tem anotação">📝</span>' : ''}
+                        </div>`;
+            
+            if(list.length) {
+                html += `<div class="flex flex-col gap-1 w-full">
+                    ${list.map(c => `
+                        <div class="px-1.5 py-0.5 rounded-[4px] text-[9px] text-white truncate font-bold tracking-wide shadow-sm flex items-center gap-1" 
+                             style="background:${isDayPast ? '#10b981' : c.color}">
+                             <span class="mr-1">${c.period === 'Manhã' ? '☀️' : '🌙'}</span>
+                             <span>${c.short}</span>
+                        </div>
+                    `).join('')}
+                </div>`;
+            } else if(isHol) {
+                html += `<div class="h-full flex items-center justify-center"><span class="text-[9px] text-red-400 font-bold uppercase tracking-wider -rotate-12 border border-red-200 px-1 rounded">Feriado</span></div>`;
+            } else {
+                 html += `<div class="h-full flex items-center justify-center"><span class="text-[9px] text-slate-300 font-bold">-</span></div>`;
+            }
+            
+            el.innerHTML = html;
+            el.onclick = () => openModal(date, list, isDayPast);
+            grid.appendChild(el);
+        }
+    }
+
+    // --- Controle de Turma ---
+    window.changeClass = () => {
+        const select = document.getElementById('classSelect');
+        currentClass = select.value;
+        loadUserData(); // Carrega as notas específicas da turma
+        updateUI(); // Recalcula e redesenha tudo
+    }
+
+    // --- Modal e Interação ---
+    window.openModal = (date, list, isDone) => {
+        selectedDateIso = date.toISOString().split('T')[0];
+        document.getElementById('modalDate').textContent = date.toLocaleDateString('pt-BR', {weekday:'long', day:'numeric', month:'long'});
+        const body = document.getElementById('modalBody');
+        body.innerHTML = '';
+        
+        if (list.length === 0) {
+            if(holidays.includes(selectedDateIso)) {
+                body.innerHTML = '<div class="p-4 bg-red-50 text-red-500 rounded-lg text-center font-bold">🏖️ Feriado Nacional</div>';
+            } else if(date.getDay() === 0 || date.getDay() === 6) {
+                body.innerHTML = '<div class="p-4 bg-slate-50 text-slate-400 rounded-lg text-center font-bold">💤 Fim de Semana</div>';
+            } else {
+                 body.innerHTML = '<div class="p-4 bg-slate-50 text-slate-400 rounded-lg text-center font-bold">📅 Sem aulas previstas</div>';
+            }
+        } else {
+            list.forEach(c => {
+                body.innerHTML += `
+                <div class="p-3 bg-white rounded-lg border border-slate-100 shadow-sm mb-2 flex justify-between items-center">
+                    <div class="flex items-center gap-3">
+                        <div class="w-8 h-8 rounded-full flex items-center justify-center text-lg" style="background:${c.color}20">${c.emoji}</div>
+                        <div>
+                            <div class="font-bold text-slate-800 text-sm">${c.name}</div>
+                            <div class="text-xs text-slate-500 font-medium">${c.period||'Integral'} • ${c.teacher}</div>
+                        </div>
+                    </div>
+                    <div class="text-xs font-bold px-2 py-1 rounded ${isDone ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}">
+                        ${isDone ? 'CONCLUÍDO' : 'PENDENTE'}
+                    </div>
+                </div>`;
+            });
+        }
+
+        const savedNote = userData[selectedDateIso]?.note || '';
+        document.getElementById('userNoteInput').value = savedNote;
+        document.getElementById('dayModal').classList.add('active');
+    }
+
+    window.saveNote = () => {
+        const note = document.getElementById('userNoteInput').value;
+        if(!userData[selectedDateIso]) userData[selectedDateIso] = {};
+        userData[selectedDateIso].note = note;
+        
+        const key = STORAGE_PREFIX + currentClass;
+        localStorage.setItem(key, JSON.stringify(userData));
+        
+        const btn = event.target;
+        const originalText = btn.innerText;
+        btn.innerText = "Salvo! ✅";
+        btn.classList.add('bg-emerald-600');
+        setTimeout(() => {
+            btn.innerText = originalText;
+            btn.classList.remove('bg-emerald-600');
+            closeModal();
+            updateUI();
+        }, 600);
+    }
+
+    window.closeModal = () => document.getElementById('dayModal').classList.remove('active');
+    
+    window.toggleView = () => {
+        showCalendar = !showCalendar;
+        document.getElementById('timelineView').classList.toggle('hidden', showCalendar);
+        document.getElementById('calendarView').classList.toggle('hidden', !showCalendar);
+        document.getElementById('toggleViewBtn').textContent = showCalendar ? '📋 Ver Lista' : '📅 Ver Calendário';
+        if(showCalendar) renderCal();
+    }
+
+    document.getElementById('prevMonth').onclick=()=>{currentMonth.setMonth(currentMonth.getMonth()-1);renderCal()};
+    document.getElementById('nextMonth').onclick=()=>{currentMonth.setMonth(currentMonth.getMonth()+1);renderCal()};
+
+    // Inicialização
+    loadUserData();
+    updateUI();
+  </script>
+ </body>
+</html>
